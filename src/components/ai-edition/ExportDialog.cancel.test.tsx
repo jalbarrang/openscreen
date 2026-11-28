@@ -151,14 +151,14 @@ describe("export cancellation", () => {
 	});
 
 	it("localizes native validation failures in both the panel and notification", async () => {
-		localStorage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
+		localStorage.setItem(LOCALE_STORAGE_KEY, "es");
 		const job = pendingMp4Export();
 		render(
 			<I18nProvider>
 				<ExportDialog open onClose={onClose} document={DOC} />
 			</I18nProvider>,
 		);
-		fireEvent.click(screen.getByRole("button", { name: "导出 MP4" }));
+		fireEvent.click(screen.getByRole("button", { name: "Exportar MP4" }));
 		await waitFor(() => expect(exportMultiNative).toHaveBeenCalledOnce());
 		await act(async () =>
 			job.reject(
@@ -170,9 +170,10 @@ describe("export cancellation", () => {
 				}),
 			),
 		);
-		const message = "无法验证导出的视频。目标文件未被替换，请重试导出。";
+		const message =
+			"No se pudo validar el vídeo exportado. El archivo de destino no se ha reemplazado. Vuelve a exportar.";
 		expect(screen.getByText(message)).toBeVisible();
-		expect(toast.error).toHaveBeenCalledWith("导出失败", { description: message });
+		expect(toast.error).toHaveBeenCalledWith("Error al exportar", { description: message });
 	});
 
 	it("enables Cancel immediately, waits for cleanup and returns to the same options", async () => {

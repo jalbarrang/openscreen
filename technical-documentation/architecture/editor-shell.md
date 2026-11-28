@@ -5,8 +5,8 @@ The desktop editor is one component,
 that mounts a top bar, a body split between an optional agent chat column and a
 stage, and a bottom timeline. The import list at the top of `NewEditorShell.tsx`
 is the authoritative answer to "what is mounted" — anything not imported there is
-not part of this shell. The v4 design and its tokens live under
-[`design/`](../../design/) (see [Design source](#design-source)); the shell
+not part of this shell. The v4 design and its tokens live in
+`src/styles/design-tokens.css` (see [Design source](#design-source)); the shell
 consumes the tokens through CSS custom properties rather than hard-coding
 colours.
 
@@ -186,12 +186,10 @@ on 14/10/2026.
 
 ## Design source
 
-The v4 editor visual design lives in [`design/`](../../design/), with the
-canonical reference at [`design/DESIGN.md`](../../design/DESIGN.md). Tokens
-are split by concern in
-[`design/tokens/`](../../design/tokens/) — `colors.css`, `fonts.css`,
-`radii.css`, `spacing.css`, `typography.css`, `elevation.css`, `effects.css`,
-plus a `v4.css` roll-up that the editor imports. Components consume those
+The v4 editor visual design lives in `src/styles/design-tokens.css` — the
+editor's only source of `colors`, `fonts`, `radii`, `spacing`, `typography`,
+`elevation` and `effects` tokens. (A self-build has no `design/` directory; the
+CSS below is the shipped source of truth.) Components consume those
 tokens as CSS custom properties (e.g. `var(--surface)`, `var(--fg)`,
 `var(--accent)`, `var(--danger)`, `var(--r-md)`, `var(--sp-2)`) rather than
 hard-coding hex values, so theme + density changes propagate without per-file

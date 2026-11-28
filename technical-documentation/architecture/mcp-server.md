@@ -7,7 +7,7 @@ The same tools are served over two transports, by two different processes:
 | | In-app server (HTTP) | `openscreen mcp` (stdio) |
 |---|---|---|
 | Process | The running app (the GUI) | A process of its own, started by the client: the app's executable with `mcp` |
-| Setup | **AI settings → MCP server**: turn it on, copy the `claude mcp add` / `codex mcp add` command (it carries the token) | `claude mcp add openscreen -- <executable> mcp` ([executables](../../website/docs/cli.md#running-the-cli)) |
+| Setup | **AI settings → MCP server**: turn it on, copy the `claude mcp add` / `codex mcp add` command (it carries the token) | `claude mcp add openscreen -- <executable> mcp` |
 | Auth | Bearer token, `127.0.0.1` only, Host/Origin check | None: the client launched the process with the user's rights |
 | Edits, recording, export | Off until the user turns on **MCP edits** | Always allowed |
 | Project open in the editor | Edited live through the editor, one undo step per call | The same while the app runs: the call is forwarded to it. With no app answering, refused ([the marker](#the-open-in-editor-marker)) |
@@ -250,10 +250,7 @@ The stdio server (`openscreen mcp`, [`stdio-server.ts`](../../electron/mcp/stdio
 
 **What is counted**
 
-- Each call a client makes is counted by its tool's name, for the daily usage ping to carry (`countToolCall` in [`usage-ping.ts`](../../electron/usage-ping.ts)). `McpToolDeps.onToolCall` is told the name from one wrapper around `registerTool` (`countingToolCalls`), so the document tools and the media tools are counted alike. Nothing of the call is passed: no argument, no path, no result. The name is checked against the shape of a tool name before it is stored.
-- A call is counted once, where the client made it. The app's channel for `openscreen mcp` has no `onToolCall`: that process counted the call itself.
-- The opt-outs are the ping's own: the tray's **Send Anonymous Usage Count**, `DO_NOT_TRACK`, CI and development builds count nothing, and unticking the tray's box drops what was counted. The counts ride the ping that already goes out, so counting adds no connection.
-- The website's FAQ and privacy policy list this payload. A change to it changes them, in every language.
+- Nothing: this branch removed the usage ping, so no tool name leaves the machine.
 
 ## Lifecycle
 

@@ -195,10 +195,9 @@ describe("the format row", () => {
 	});
 
 	it("counts each shape's clips on hover, in the form the count needs", () => {
-		// Russian has four plural categories, and 2-4 takes "клипа". Mapping everything that
-		// is not `one` onto a single plural rendered "2 клипов", which is wrong rather than
-		// merely coarse — the reason the count goes through Intl.PluralRules and not
-		// `count === 1`.
+		// The count goes through Intl.PluralRules and not `count === 1`, which is what lets a
+		// locale carry more than two forms. Only `en` and `es` ship here, and both say
+		// "2 clips" / "1 clip", so this asserts the English catalogue's own selection.
 		const titles = (locale?: string) => {
 			mount(
 				documentWithShapes([
@@ -222,7 +221,6 @@ describe("the format row", () => {
 			return read;
 		};
 		expect(titles()).toEqual(["16:9 · 1920×1080 · 2 clips", "9:16 · 1080×1920 · 1 clip"]);
-		expect(titles("ru")).toEqual(["16:9 · 1920×1080 · 2 клипа", "9:16 · 1080×1920 · 1 клип"]);
 	});
 
 	it("keeps Auto listed but dead while it is the format of a mixed timeline, and says why", () => {

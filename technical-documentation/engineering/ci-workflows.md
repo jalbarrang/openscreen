@@ -78,7 +78,11 @@ The STT workflow uploads standalone archives for binary refresh and does not cur
 
 ## Tier 1: application and documentation CI
 
-[`ci.yml`](../../.github/workflows/ci.yml) runs the following independent jobs on pushes and pull requests to `main`, `feat/ai-edition`, `release/**` and `integration/**`. Only `semantic-pr` is restricted to pull requests.
+`ci.yml` runs the following independent jobs on pushes and pull requests to `main`, `feat/ai-edition`, `release/**` and `integration/**`. Only `semantic-pr` is restricted to pull requests.
+
+> **Self-build note.** This branch removed `.github/workflows/` along with the rest of the release
+> automation, so the file names below describe the upstream repository, not this one. `npm run
+> lint`, both `tsc` runs and `npm run test` still reproduce the Tier 1 jobs by hand.
 
 | Job | Runner | Command or purpose |
 |---|---|---|

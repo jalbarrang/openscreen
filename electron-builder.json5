@@ -68,25 +68,7 @@
   // so app-builder-lib retains the correct locale assets across all platforms.
   "electronLanguages": [
     "en-US",
-    "fr",
-    "ar",
-    "cs",
-    "de",
-    "es",
-    "it",
-    "ja",
-    "ko",
-    "nl",
-    "pl",
-    "pt-BR",
-    "pt_BR",
-    "ru",
-    "tr",
-    "vi",
-    "zh-CN",
-    "zh_CN",
-    "zh-TW",
-    "zh_TW"
+    "es"
   ],
   "directories": {
     "output": "release/${version}",
@@ -472,22 +454,7 @@
     // region of that language, which is what the renderer's locale resolution does too.
     "languages": [
       "en-US",
-      "fr-FR",
-      "ar",
-      "cs",
-      "de",
-      "es",
-      "it",
-      "ja-JP",
-      "ko-KR",
-      "nl",
-      "pl",
-      "pt-BR",
-      "ru",
-      "tr",
-      "vi",
-      "zh-CN",
-      "zh-TW"
+      "es"
     ],
     "showNameOnTiles": true
   }

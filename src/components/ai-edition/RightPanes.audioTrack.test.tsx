@@ -202,8 +202,8 @@ describe("AudioTrackPane reset button", () => {
 		});
 	});
 
-	it("resets all track parameters under French locale", () => {
-		localStorage.setItem(LOCALE_STORAGE_KEY, "fr");
+	it("resets all track parameters under Spanish locale", () => {
+		localStorage.setItem(LOCALE_STORAGE_KEY, "es");
 		const updateAudioTrack = vi.fn();
 		const mockTrack: AxcutAudioTrack = {
 			id: "audio_track_1",
@@ -245,9 +245,9 @@ describe("AudioTrackPane reset button", () => {
 			</I18nProvider>,
 		);
 
-		const gainSlider = screen.getByRole("slider", { name: /niveau de sortie/i });
-		const fadeInSlider = screen.getByRole("slider", { name: /fondu d['’]entrée/i });
-		const fadeOutSlider = screen.getByRole("slider", { name: /fondu de sortie/i });
+		const gainSlider = screen.getByRole("slider", { name: /ajuste de salida/i });
+		const fadeInSlider = screen.getByRole("slider", { name: /aparición/i });
+		const fadeOutSlider = screen.getByRole("slider", { name: /desvanecido/i });
 
 		fireEvent.change(gainSlider, { target: { value: "-12" } });
 		fireEvent.change(fadeInSlider, { target: { value: "800" } });
@@ -257,8 +257,8 @@ describe("AudioTrackPane reset button", () => {
 		expect(fadeInSlider).toHaveValue("800");
 		expect(fadeOutSlider).toHaveValue("1200");
 
-		// French label: "Réinitialiser l’audio"
-		const resetBtn = screen.getByRole("button", { name: /réinitialiser l’audio/i });
+		// Spanish label: "Restablecer audio"
+		const resetBtn = screen.getByRole("button", { name: /restablecer audio/i });
 		fireEvent.click(resetBtn);
 
 		expect(updateAudioTrack).toHaveBeenCalledTimes(1);

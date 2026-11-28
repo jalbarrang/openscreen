@@ -12,7 +12,6 @@
 		"checkForUpdates": "Check for Updates",
 		"update": "Update",
 		"updateTo": "Update to {{version}}",
-		"usagePing": "Send Anonymous Usage Count",
 		"viewRelease": "View Release",
 		"downloadUpdate": "Download Update",
 		"restartNow": "Restart Now",
@@ -59,9 +58,6 @@
 		"blockedLocation": "Move OpenScreen to your Applications folder before updating.",
 		"failed": "Could not check for updates.",
 		"downloadFailed": "Could not download the update."
-	},
-	"usagePing": {
-		"notSaved": "OpenScreen could not save this choice, so it is unchanged."
 	},
 	"units": {
 		"pixelsPerSecond": "{{value}} px/s",

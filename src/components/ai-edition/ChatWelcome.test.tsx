@@ -50,13 +50,13 @@ describe("ChatWelcome", () => {
 		expect(onOpen).toHaveBeenCalledTimes(1);
 	});
 
-	it("renders the French welcome card with translated copy", () => {
-		renderIn("fr", <ChatWelcome onOpenProviderSettings={vi.fn()} />);
+	it("renders the Spanish welcome card with translated copy", () => {
+		renderIn("es", <ChatWelcome onOpenProviderSettings={vi.fn()} />);
 
-		expect(screen.getByRole("heading", { name: /apportez votre ia/i })).toBeInTheDocument();
-		expect(screen.getByText(/configurer un fournisseur/i)).toBeInTheDocument();
+		expect(screen.getByRole("heading", { name: /trae tu propia ia/i })).toBeInTheDocument();
+		expect(screen.getByText(/configurar un proveedor/i)).toBeInTheDocument();
 		// Disclaimer must NOT be the English fallback
 		expect(screen.queryByText(/transcript will be sent/i)).not.toBeInTheDocument();
-		expect(screen.getByText(/transcription de votre vidéo/i)).toBeInTheDocument();
+		expect(screen.getByText(/transcripción de tu vídeo/i)).toBeInTheDocument();
 	});
 });

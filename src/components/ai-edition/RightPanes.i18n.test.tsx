@@ -28,20 +28,20 @@ afterEach(() => {
 });
 
 describe("right-rail panes are localized", () => {
-	it("renders the background section of the effects pane in French", () => {
+	it("renders the background section of the effects pane in Spanish", () => {
 		// Background stopped being its own pane when the two facets merged; it is a section
 		// of the effects pane now, so the same strings must survive under the new heading.
-		renderIn("fr", <VideoEffectsPane />);
-		expect(screen.getByRole("heading", { name: "Composition" })).toBeInTheDocument();
-		expect(screen.getByText("Arrière-plan")).toBeInTheDocument();
-		expect(screen.getByRole("button", { name: "Aide" })).toBeInTheDocument();
+		renderIn("es", <VideoEffectsPane />);
+		expect(screen.getByRole("heading", { name: "Composición" })).toBeInTheDocument();
+		expect(screen.getAllByText("Fondo").length).toBeGreaterThan(0);
+		expect(screen.getByRole("button", { name: "Ayuda" })).toBeInTheDocument();
 	});
 
-	it("renders the background picker in French", () => {
-		renderIn("fr", <VideoEffectsPane />);
-		expect(screen.getByRole("button", { name: "Téléverser une image" })).toBeInTheDocument();
+	it("renders the background picker in Spanish", () => {
+		renderIn("es", <VideoEffectsPane />);
+		expect(screen.getByRole("button", { name: "Subir personalizado" })).toBeInTheDocument();
 		// wallpaper swatches interpolate their index through the catalog
-		expect(screen.getByRole("button", { name: "Fond 1" })).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Fondo 1" })).toBeInTheDocument();
 	});
 
 	it("renders the video-effects pane in Spanish", () => {
@@ -54,28 +54,20 @@ describe("right-rail panes are localized", () => {
 		expect(screen.getByText("Movimiento")).toBeInTheDocument();
 	});
 
-	it("renders the layout pane in Japanese", () => {
-		renderIn("ja-JP", <LayoutPane />);
-		expect(screen.getByRole("heading", { name: "カメラレイアウト" })).toBeInTheDocument();
+	it("renders the layout pane in Spanish", () => {
+		renderIn("es", <LayoutPane />);
+		expect(screen.getByRole("heading", { name: "Disposición de cámara" })).toBeInTheDocument();
 		// the preset tiles are named from the shared layout.* catalog
-		expect(screen.getByRole("button", { name: "ピクチャーインピクチャ" })).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Imagen en imagen" })).toBeInTheDocument();
 	});
 
-	it("renders the cursor pane in French", () => {
-		renderIn("fr", <CursorPane />);
-		expect(screen.getByRole("heading", { name: "Curseur" })).toBeInTheDocument();
-		expect(screen.getByText("Lissage")).toBeInTheDocument();
-		expect(screen.getByText("Rebond au clic")).toBeInTheDocument();
-		expect(screen.getByText("Masquer si inactif")).toBeInTheDocument();
-		expect(screen.getByText("Curseur 3D")).toBeInTheDocument();
-	});
-
-	it("renders the cursor pane in German", () => {
-		renderIn("de", <CursorPane />);
+	it("renders the cursor pane in Spanish", () => {
+		renderIn("es", <CursorPane />);
 		expect(screen.getByRole("heading", { name: "Cursor" })).toBeInTheDocument();
-		expect(screen.getByText("Glättung")).toBeInTheDocument();
-		expect(screen.getByText("Klick-Federung")).toBeInTheDocument();
-		expect(screen.getByText("Bei Inaktivität ausblenden")).toBeInTheDocument();
+		expect(screen.getByText("Suavizado")).toBeInTheDocument();
+		expect(screen.getByText("Rebote al clic")).toBeInTheDocument();
+		expect(screen.getByText("Ocultar si está inactivo")).toBeInTheDocument();
+		expect(screen.getByText("Cursor 3D")).toBeInTheDocument();
 	});
 
 	it("falls back to English when the locale is English", () => {
@@ -84,12 +76,12 @@ describe("right-rail panes are localized", () => {
 		expect(screen.getByText("Blur background")).toBeInTheDocument();
 	});
 
-	it("renders the transcript pane title as 'Transcription' in French", () => {
+	it("renders the transcript pane title as 'Transcripción' in Spanish", () => {
 		const noop = () => {
 			/* noop */
 		};
 		renderIn(
-			"fr",
+			"es",
 			<TranscriptPane
 				clips={[]}
 				audioTracks={[]}
@@ -108,7 +100,7 @@ describe("right-rail panes are localized", () => {
 				isTranscribing={false}
 			/>,
 		);
-		expect(screen.getByRole("heading", { name: "Transcription" })).toBeInTheDocument();
+		expect(screen.getByRole("heading", { name: "Transcripción" })).toBeInTheDocument();
 	});
 
 	it("renders the transcript pane title as 'Transcript' in English", () => {

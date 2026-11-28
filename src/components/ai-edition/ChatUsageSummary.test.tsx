@@ -68,7 +68,7 @@ describe("ChatUsageSummary", () => {
 		expect(label).not.toContain("cache creation");
 	});
 	it("formats counts for the selected locale", () => {
-		localStorage.setItem("openscreen-locale", "de");
+		localStorage.setItem("openscreen-locale", "es");
 		const view = show({ ...complete, totalTokens: 12340 });
 		expect(view.getByText(/12,3k/)).toBeInTheDocument();
 		localStorage.clear();

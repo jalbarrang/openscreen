@@ -1,23 +1,7 @@
 export const DEFAULT_LOCALE = "en" as const;
-export const SUPPORTED_LOCALES = [
-	"en",
-	"ar",
-	"cs",
-	"de",
-	"es",
-	"fr",
-	"it",
-	"ja-JP",
-	"ko-KR",
-	"nl",
-	"pl",
-	"ru",
-	"tr",
-	"vi",
-	"pt-BR",
-	"zh-CN",
-	"zh-TW",
-] as const;
+// A self-build keeps English and Spanish only; the other 14 locales were removed from
+// src/i18n/locales rather than left to ship unused.
+export const SUPPORTED_LOCALES = ["en", "es"] as const;
 export const I18N_NAMESPACES = [
 	"common",
 	"dialogs",
