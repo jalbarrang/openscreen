@@ -723,6 +723,10 @@ The inspector's rail holds five facets: Composition (background, format, frame, 
 
 ### Updating in place — post-2.1.2
 
+> **Not applicable on this branch.** The updater was removed (`auto-updater.ts`, `background-update.ts`,
+> `update-checker.ts`, `mcp/update-notice.ts`, the `publish` block and the feed scripts are all gone),
+> so there is no update path to test here. The section is kept for a build that still ships one.
+
 **Why this section is never skipped on a candidate.** An update is the one path a release cannot fix after the fact: a build whose updater is broken can only be left through that broken updater, so everyone who installs it stays on it. Run this section for every release candidate, on every platform, and for any change to `auto-updater.ts`, `background-update.ts`, `install-channel.ts`, `update-checker.ts`, `mcp/update-notice.ts`, the update code in `main.ts`, the NSIS or publish config in `electron-builder.json5`, or the feed scripts (`scripts/mac-update-feed.mjs`).
 
 **A dev build cannot run it.** The background check and the update button both require `app.isPackaged`, so `npm run dev` shows none of them. Test an installed build, on a channel that updates itself: NSIS, DMG, AppImage, deb, rpm or pacman. Never the Store package, which is kept current by the Store.

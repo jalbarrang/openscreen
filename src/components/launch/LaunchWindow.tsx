@@ -17,7 +17,6 @@ import {
 import { usePortalOwnsSource } from "../../hooks/usePortalOwnsSource";
 import { useRememberedSourceName } from "../../hooks/useRememberedSourceName";
 import { useScreenRecorder } from "../../hooks/useScreenRecorder";
-import { useUpdateBadge } from "../../hooks/useUpdateBadge";
 import type { WebcamQualityId } from "../../hooks/webcamCaptureTarget";
 import { requestCameraAccess } from "../../lib/requestCameraAccess";
 import { Toaster } from "../ui/sonner";
@@ -40,7 +39,6 @@ import {
 	HudStudioButton,
 	HudSystemAudioButton,
 	HudTrayLayoutButton,
-	HudUpdateButton,
 	HudWindowControls,
 } from "./HudControls";
 import { HudDeviceSettings, type HudDeviceSettingsLabels } from "./HudDeviceSettings";
@@ -99,12 +97,6 @@ export function LaunchWindow() {
 	const tCommon = useScopedT("common");
 	// The microphone check's toast is worded where the camera check's is: in `editor`.
 	const tEditor = useScopedT("editor");
-	const updateBadge = useUpdateBadge();
-	const applyUpdate = useCallback(() => {
-		void window.electronAPI?.applyUpdate?.().catch(() => {
-			// The main process logs and reports its own failures.
-		});
-	}, []);
 	const {
 		locale,
 		setLocale,
@@ -182,10 +174,7 @@ export function LaunchWindow() {
 	// Store/Flathub/Snap/Nix install is kept current by its package manager and is offered
 	// nothing (electron/install-channel.ts). Asked once: neither answer changes while the app
 	// runs, and the HUD is rebuilt for every recording anyway.
-	const [appInfo, setAppInfo] = useState<{ version: string; canCheckForUpdates: boolean } | null>(
-		null,
-	);
-	const [isCheckingForUpdates, setIsCheckingForUpdates] = useState(false);
+	const [appInfo, setAppInfo] = useState<{ version: string } | null>(null);
 	/**
 	 * Narrower than [`isLinuxHud`] on purpose: without the helper the recorder
 	 * falls back to Chromium's capture, which DOES take a source id, so the
@@ -324,21 +313,6 @@ export function LaunchWindow() {
 		return () => {
 			cancelled = true;
 		};
-	}, []);
-
-	const handleCheckForUpdates = useCallback(() => {
-		const checkForUpdates = window.electronAPI?.checkForUpdates;
-		if (!checkForUpdates) return;
-		setIsCheckingForUpdates(true);
-		// Resolves on the verdict, not on the dialogs it leads to — the main process owns
-		// those, and a download the user approves must not leave this button spinning.
-		checkForUpdates()
-			.catch((error) => {
-				console.error("Update check failed:", error);
-			})
-			.finally(() => {
-				setIsCheckingForUpdates(false);
-			});
 	}, []);
 
 	useEffect(() => {
@@ -1213,8 +1187,6 @@ export function LaunchWindow() {
 			preview: t("deviceSettings.preview"),
 			previewUnavailable: t("deviceSettings.previewUnavailable"),
 			about: t("deviceSettings.about"),
-			checkForUpdates: tCommon("actions.checkForUpdates"),
-			checkingForUpdates: t("deviceSettings.checkingForUpdates"),
 			cameraQuality: t("webcam.quality"),
 			cameraQualityOptions: {
 				"1080p": t("webcam.quality1080p"),
@@ -1413,13 +1385,6 @@ export function LaunchWindow() {
 							className={`flex items-center gap-[5px] ${isVertical ? "flex-col" : ""} ${styles.electronNoDrag}`}
 						>
 							{/* Hidden mid-take: an update cannot install during one anyway. */}
-							{updateBadge && !recording && (
-								<HudUpdateButton
-									label={tCommon("actions.updateTo", { version: updateBadge.version })}
-									onClick={applyUpdate}
-								/>
-							)}
-
 							<HudLanguageButton
 								buttonRef={languageTriggerRef}
 								vertical={isVertical}
@@ -1459,17 +1424,10 @@ export function LaunchWindow() {
 								cameraError={cameraDevicesError}
 								labels={deviceSettingsLabels}
 								versionLabel={versionLabel}
-								// `canCheckForUpdates` is the install channel's answer, fixed for the
-								// process. The recording veto is applied here because the gear is
-								// disabled mid-take but a panel already open stays mounted, and the
-								// main process refuses the check then — an offered button would be dead.
-								canCheckForUpdates={(appInfo?.canCheckForUpdates ?? false) && !recording}
-								checkingForUpdates={isCheckingForUpdates}
 								cameraQuality={webcamQuality}
 								onSelectCameraQuality={handleSelectCameraQuality}
 								onSelectMic={handleSelectMicDevice}
 								onSelectCamera={handleSelectCameraDevice}
-								onCheckForUpdates={handleCheckForUpdates}
 								onClose={closeDeviceSettings}
 								panelRef={setPopoverEl}
 							/>

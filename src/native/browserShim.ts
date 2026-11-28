@@ -162,18 +162,12 @@ function createShimElectronAPI() {
 		onRequestSaveBeforeClose: () => () => undefined,
 		loadProjectFileFromPath: () => Promise.resolve({ success: false, canceled: true }),
 		getPathForFile: () => "",
-		// Browser mode has no main process to ask, and no installer that could update it. A
-		// version still has to come back or the HUD's About block never renders at all.
-		getAppInfo: () => Promise.resolve({ version: "0.0.0-browser", canCheckForUpdates: false }),
-		checkForUpdates: () => Promise.resolve(),
+		// Browser mode has no main process to ask. A version still has to come back or the HUD's
+		// About block never renders at all.
+		getAppInfo: () => Promise.resolve({ version: "0.0.0-browser" }),
 		// No main process means no native message box to open. Resolving silently keeps the app
 		// menu clickable in browser mode instead of rejecting into the item's onClick.
 		showAbout: () => Promise.resolve(),
-		// No installer in browser mode, so nothing may ever be checked.
-		canCheckForUpdatesNow: () => Promise.resolve(false),
-		getUpdateBadge: () => Promise.resolve(null),
-		onUpdateBadgeChanged: () => () => undefined,
-		applyUpdate: () => Promise.resolve(),
 		getSources: () => Promise.resolve(SHIM_SOURCES),
 		selectSource: (source: ShimDesktopSource, options?: { persist?: boolean }) => {
 			shimSelectedSource = source;

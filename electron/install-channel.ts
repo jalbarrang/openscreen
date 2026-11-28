@@ -52,22 +52,6 @@ export interface InstallProbe {
 	packageType: string | null;
 }
 
-const SELF_UPDATING: ReadonlySet<InstallChannel> = new Set<InstallChannel>([
-	"nsis",
-	"dmg",
-	"appimage",
-	"deb",
-	"rpm",
-	"pacman",
-]);
-
-const PLATFORM_OWNED: ReadonlySet<InstallChannel> = new Set<InstallChannel>([
-	"store",
-	"flatpak",
-	"snap",
-	"nix",
-]);
-
 /** Pure decision table. Order matters: the platform-owned markers are checked FIRST because
  *  they coexist with the self-owned ones — a Flatpak build still carries a `package-type`
  *  file, and a Snap still looks like a plain Linux install from the inside. */
@@ -99,34 +83,6 @@ export function classifyInstall(probe: InstallProbe): InstallChannel {
 	// went missing (it is only written when a publish config resolves), and guessing wrong
 	// means handing a .deb to the AppImage updater, which then fails on the absent env var.
 	return "unknown";
-}
-
-/** May this copy download and install a new version over itself? */
-export function ownsItsUpdates(channel: InstallChannel): boolean {
-	return SELF_UPDATING.has(channel);
-}
-
-/** Does a package manager already keep this copy up to date? When true the app must show no
- *  update affordance at all — not a disabled one, not a "go download it" link. Distinct from
- *  `!ownsItsUpdates`: a `dev` or `unknown` build cannot self-update either, but pointing its
- *  user at the release page is still useful, whereas doing so on the Store walks them into a
- *  second parallel install. */
-export function platformOwnsUpdates(channel: InstallChannel): boolean {
-	return PLATFORM_OWNED.has(channel);
-}
-
-/** Read the real environment. `process.windowsStore` is typed as an optional `true`, so it is
- *  normalised to a boolean here rather than at each call site. */
-/** The single rule every update affordance keys off — app menu, Help menu, tray, HUD and the
- *  IPC handler — so it cannot be asked two different ways. `platformOwnsUpdates` is the
- *  permanent veto (a Store/Flathub/Snap/Nix copy is offered nothing at all, not even a disabled
- *  item); `recording` is the transient one. Pure, so the whole matrix can be pinned in a test
- *  from a Linux-only CI. */
-export function offersUpdateCheck(
-	channel: InstallChannel,
-	state: { readonly recording: boolean },
-): boolean {
-	return !platformOwnsUpdates(channel) && !state.recording;
 }
 
 /** Memoized: `probeInstall()` touches the filesystem, and the answer cannot change while the

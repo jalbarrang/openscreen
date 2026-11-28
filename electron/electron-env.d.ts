@@ -487,16 +487,9 @@ interface Window {
 		setTitleBarOverlay: (color: string, symbolColor: string) => void;
 		getPlatform: () => string;
 		getSystemVersion: () => string;
-		getAppInfo: () => Promise<{ version: string; canCheckForUpdates: boolean }>;
-		checkForUpdates: () => Promise<void>;
+		getAppInfo: () => Promise<{ version: string }>;
 		showAbout: () => Promise<void>;
 		saveDiagnostics: () => Promise<void>;
-		canCheckForUpdatesNow: () => Promise<boolean>;
-		getUpdateBadge: () => Promise<import("./background-update").UpdateBadge | null>;
-		onUpdateBadgeChanged: (
-			callback: (badge: import("./background-update").UpdateBadge | null) => void,
-		) => () => void;
-		applyUpdate: () => Promise<void>;
 		revealInFolder: (
 			filePath: string,
 		) => Promise<{ success: boolean; error?: string; message?: string }>;

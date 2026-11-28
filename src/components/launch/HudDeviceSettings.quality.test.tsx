@@ -26,8 +26,6 @@ const labels: HudDeviceSettingsLabels = {
 	preview: "Preview",
 	previewUnavailable: "Preview unavailable",
 	about: "About",
-	checkForUpdates: "Check for updates",
-	checkingForUpdates: "Checking…",
 	cameraQuality: "Camera quality",
 	cameraQualityOptions: {
 		"1080p": "1080p",
@@ -51,13 +49,10 @@ function renderPanel(overrides: Partial<Parameters<typeof HudDeviceSettings>[0]>
 				cameraError={null}
 				labels={labels}
 				versionLabel={null}
-				canCheckForUpdates={false}
-				checkingForUpdates={false}
 				cameraQuality="1440p"
 				onSelectCameraQuality={onSelectCameraQuality}
 				onSelectMic={vi.fn()}
 				onSelectCamera={vi.fn()}
-				onCheckForUpdates={vi.fn()}
 				onClose={vi.fn()}
 				panelRef={() => undefined}
 				{...overrides}

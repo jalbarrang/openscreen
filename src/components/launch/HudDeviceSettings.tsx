@@ -25,8 +25,6 @@ export interface HudDeviceSettingsLabels {
 	preview: string;
 	previewUnavailable: string;
 	about: string;
-	checkForUpdates: string;
-	checkingForUpdates: string;
 	cameraQuality: string;
 	cameraQualityOptions: Record<WebcamQualityId, string>;
 }
@@ -98,13 +96,10 @@ export const HudDeviceSettings = memo(function HudDeviceSettings({
 	cameraError,
 	labels,
 	versionLabel,
-	canCheckForUpdates,
-	checkingForUpdates,
 	cameraQuality,
 	onSelectCameraQuality,
 	onSelectMic,
 	onSelectCamera,
-	onCheckForUpdates,
 	onClose,
 	panelRef,
 }: {
@@ -120,13 +115,10 @@ export const HudDeviceSettings = memo(function HudDeviceSettings({
 	/** Already interpolated ("Version 1.9.6"), or null while the main process has not
 	 *  answered — the About block stays out rather than reading "Version undefined". */
 	versionLabel: string | null;
-	canCheckForUpdates: boolean;
-	checkingForUpdates: boolean;
 	cameraQuality: WebcamQualityId;
 	onSelectCameraQuality: (quality: WebcamQualityId) => void;
 	onSelectMic: (device: MicrophoneDevice) => void;
 	onSelectCamera: (device: CameraDevice) => void;
-	onCheckForUpdates: () => void;
 	onClose: () => void;
 	panelRef: (el: HTMLDivElement | null) => void;
 }) {
@@ -260,25 +252,12 @@ export const HudDeviceSettings = memo(function HudDeviceSettings({
 			) : null}
 
 			{/* The HUD has no other settings surface, and an app the user cannot ask "which
-			    version am I running?" is an app whose bug reports arrive without one. The
-			    update button is absent — not disabled — where a package manager owns the
-			    update; see electron/install-channel.ts. */}
+			    version am I running?" is an app whose bug reports arrive without one. */}
 			{versionLabel ? (
 				<>
 					<div className={styles.hudMenuSectionLabel}>{labels.about}</div>
 					<div className={styles.hudModalAboutRow}>
 						<span className={styles.hudModalVersion}>{versionLabel}</span>
-						{canCheckForUpdates ? (
-							<button
-								type="button"
-								data-testid="hud-check-for-updates"
-								onClick={onCheckForUpdates}
-								disabled={checkingForUpdates}
-								className={styles.hudModalAboutAction}
-							>
-								{checkingForUpdates ? labels.checkingForUpdates : labels.checkForUpdates}
-							</button>
-						) : null}
 					</div>
 				</>
 			) : null}

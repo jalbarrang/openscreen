@@ -33,8 +33,6 @@ export async function serveMcpOverStdio(options: {
 	openVideo: MediaToolDeps["openVideo"];
 	renderFrames?: MediaToolDeps["renderFrames"];
 	images?: MediaToolDeps["images"];
-	/** A newer OpenScreen to tell the agent about (update-notice.ts). */
-	updateNotice?: string;
 	/** The client went away: nothing is left to serve. */
 	onClose(): void;
 }): Promise<{ isBusy(): boolean }> {
@@ -42,7 +40,6 @@ export async function serveMcpOverStdio(options: {
 		...options.mcpToolDeps,
 		transport: "stdio",
 		editsAllowed: () => true,
-		updateNotice: options.updateNotice,
 	};
 	// The media tools' own document calls (stopRecording's checkpoint, setPointerTrack)
 	// take the same route.

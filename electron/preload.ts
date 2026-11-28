@@ -21,7 +21,6 @@ import {
 	NATIVE_BRIDGE_CHANNEL,
 	type NativeBridgeRequest,
 } from "../src/native/contracts";
-import type { UpdateBadge } from "./background-update";
 import type { RecordingPrefs } from "./ipc/handlers";
 import type {
 	SttStatusEvent,
@@ -519,37 +518,16 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	/** The OS version, as the main process reads it: "14.6.1" on macOS, not the Darwin
 	 *  kernel's "23.6.0" that `os.release()` gives. Part of the sandboxed preload's `process`. */
 	getSystemVersion: () => process.getSystemVersion(),
-	/** App identity for the HUD's settings panel: the running version, and whether this copy
-	 *  may offer an update check at all — a Store/Flathub/Snap/Nix install may not, see
-	 *  electron/install-channel.ts. */
+	/** App identity for the HUD's settings panel: the running version. */
 	getAppInfo: () =>
 		ipcRenderer.invoke("get-app-info") as Promise<{
 			version: string;
-			canCheckForUpdates: boolean;
 		}>,
-	/** Resolves once the check has a verdict. The dialogs that verdict leads to — download,
-	 *  restart — are the main process's conversation, not the caller's. */
-	checkForUpdates: () => ipcRenderer.invoke("check-for-updates") as Promise<void>,
 	/** Opens the main process's About box (or the native panel on macOS). Resolves as soon as
-	 *  the box is up, NOT when it is dismissed — there is no verdict to wait for, unlike
-	 *  `checkForUpdates` above. */
+	 *  the box is up, NOT when it is dismissed. */
 	showAbout: () => ipcRenderer.invoke("show-about") as Promise<void>,
 	/** The tray's and the app menu's Save Diagnostics: main asks where, then shows the file. */
 	saveDiagnostics: () => ipcRenderer.invoke("save-diagnostics") as Promise<void>,
-	/** The full update veto, asked fresh. `getAppInfo().canCheckForUpdates` answers only the
-	 *  permanent half; this one also answers "not mid-take", so it is only correct for a caller
-	 *  that asks at the moment it shows the affordance. */
-	canCheckForUpdatesNow: () => ipcRenderer.invoke("can-check-for-updates-now") as Promise<boolean>,
-	/** The update button's state: null hides it. Found by the main process's background check. */
-	getUpdateBadge: () => ipcRenderer.invoke("get-update-badge") as Promise<UpdateBadge | null>,
-	onUpdateBadgeChanged: (callback: (badge: UpdateBadge | null) => void) => {
-		const listener = (_event: unknown, badge: UpdateBadge | null) => callback(badge);
-		ipcRenderer.on("update-badge-changed", listener);
-		return () => ipcRenderer.removeListener("update-badge-changed", listener);
-	},
-	/** The button's click. Resolves at once; the dialogs or the restart that follow are the main
-	 *  process's. */
-	applyUpdate: () => ipcRenderer.invoke("apply-update") as Promise<void>,
 	revealInFolder: (filePath: string) => {
 		return ipcRenderer.invoke("reveal-in-folder", filePath);
 	},
