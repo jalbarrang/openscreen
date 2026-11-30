@@ -222,7 +222,8 @@ function hudWorkAreaFor(bounds: Electron.Rectangle): Electron.Rectangle {
 
 // Re-clamps a HUD nobody is dragging: a drag owns the position frame by frame, and the
 // renderer re-measures on release. Skipped while minimized, where moving the window is
-// platform-defined; "restore" runs it instead.
+// platform-defined (the hide button does not minimize, but Cmd+M / Win+Down still can);
+// "restore" runs it instead.
 function reclampHud() {
 	const win = hudOverlayWindow;
 	if (!win || win.isDestroyed() || win.isMinimized() || hudDragOrigin) return;
@@ -260,24 +261,19 @@ function watchHudWorkAreaChanges() {
 	screen.on("display-removed", reclampHud);
 }
 
-// Linux hides the bar instead of minimizing it, because a Wayland client cannot bring a
-// minimized window back. xdg-shell has set_minimized and no request to undo it, and
-// Chromium's Wayland Show() returns early on a toplevel that still exists, so the tray's
-// restore() and show() did nothing; focus() then asked for activation without a fresh token,
-// which GNOME turns into an "is ready" notification while the bar stays minimized. hide()
-// destroys the toplevel and show() maps a new one, which every compositor displays. The cost
-// is the position: the compositor places the new toplevel itself. X11 takes the same path:
-// there `skipTaskbar` already left a minimized HUD no taskbar entry, so the tray was its only
-// way back anyway.
-const HUD_HIDES_INSTEAD_OF_MINIMIZING = process.platform === "linux";
-
+// "Hide recording bar" hides the window rather than minimizing it, on every platform, so the
+// tray icon is the one place the bar goes and the one way back. `skipTaskbar` already leaves
+// a minimized HUD with no taskbar entry on Windows, and on macOS minimizing parks a thumbnail
+// in the Dock instead. Linux cannot un-minimize at all: xdg-shell has set_minimized and no
+// request to undo it, and Chromium's Wayland Show() returns early on a toplevel that still
+// exists, so the tray's restore() and show() did nothing; focus() then asked for activation
+// without a fresh token, which GNOME turns into an "is ready" notification while the bar
+// stayed minimized. hide() destroys the toplevel and show() maps a new one, which every
+// compositor displays; macOS and Windows come back through the same show() just as reliably.
+// The cost on Linux is the position: the compositor places the new toplevel itself.
 ipcMain.on("hud-overlay-hide", () => {
 	if (hudOverlayWindow && !hudOverlayWindow.isDestroyed()) {
-		if (HUD_HIDES_INSTEAD_OF_MINIMIZING) {
-			hudOverlayWindow.hide();
-		} else {
-			hudOverlayWindow.minimize();
-		}
+		hudOverlayWindow.hide();
 	}
 });
 

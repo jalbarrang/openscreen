@@ -56,15 +56,13 @@ async function hideHudOn(platform: NodeJS.Platform) {
 }
 
 describe("Hide recording bar", () => {
-	it("hides the HUD on Linux, where a Wayland client cannot un-minimize itself", async () => {
-		const win = await hideHudOn("linux");
+	it.each([
+		"linux",
+		"win32",
+		"darwin",
+	] as const)("hides the HUD on %s, so the tray is the one way back", async (platform) => {
+		const win = await hideHudOn(platform);
 		expect(win.hide).toHaveBeenCalledOnce();
 		expect(win.minimize).not.toHaveBeenCalled();
-	});
-
-	it.each(["win32", "darwin"] as const)("still minimizes the HUD on %s", async (platform) => {
-		const win = await hideHudOn(platform);
-		expect(win.minimize).toHaveBeenCalledOnce();
-		expect(win.hide).not.toHaveBeenCalled();
 	});
 });

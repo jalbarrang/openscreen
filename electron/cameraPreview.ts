@@ -74,7 +74,8 @@ export class CameraPreviewController {
 				else this.dispose();
 			};
 			owner.once("destroyed", this.onOwnerDestroyed);
-			// Windows and macOS minimize the HUD, Linux hides it; the tray brings it back.
+			// Hiding the HUD (its hide button) or minimizing it takes the preview with it; the
+			// tray brings both back.
 			const hud = this.windowOf(owner);
 			if (hud) {
 				this.hud = hud;
