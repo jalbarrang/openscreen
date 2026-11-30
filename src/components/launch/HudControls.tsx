@@ -21,6 +21,7 @@ import {
 	OpenInEditorIcon,
 	OrientationIcon,
 	RecordGlyph,
+	RegionIcon,
 	SourceIcon,
 	VolumeIcon,
 } from "./HudIcons";
@@ -231,6 +232,40 @@ export const HudSourceButton = memo(function HudSourceButton({
 				>
 					{label}
 				</span>
+			</button>
+		</HudTooltip>
+	);
+});
+
+/**
+ * Records part of a display rather than all of it. Sits next to the source button because it
+ * answers the same question — what is being recorded — and only exists where the native capture
+ * helper can honour a rectangle (`offersScreenRegion`).
+ */
+export const HudRegionButton = memo(function HudRegionButton({
+	label,
+	tooltip,
+	disabled,
+	onClick,
+}: {
+	/** Accessible name: the control shows an icon, not a word. */
+	label: string;
+	/** What a click does. */
+	tooltip: string;
+	disabled: boolean;
+	onClick: () => void;
+}) {
+	return (
+		<HudTooltip content={tooltip}>
+			<button
+				type="button"
+				data-testid="launch-region-selector-button"
+				aria-label={label}
+				className={`${hudIconBtnClasses} ${styles.electronNoDrag}`}
+				onClick={onClick}
+				disabled={disabled}
+			>
+				<RegionIcon />
 			</button>
 		</HudTooltip>
 	);

@@ -19,6 +19,10 @@ struct RecordingRequest: Decodable {
 		let displayId: UInt32?
 		let windowId: UInt32?
 		let bounds: Rectangle?
+		/// Display captures only: record this part of the display instead of all of it, in global
+		/// points with a top-left origin — the space Electron's `Display#bounds` is in. Absent from
+		/// requests that predate region takes, which read as the whole display they name.
+		let region: Rectangle?
 	}
 
 	struct Video: Decodable {
@@ -121,6 +125,10 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 		let height: Int
 		// Global frame (points, top-left origin) the cursor is normalised against.
 		let captureFrame: CGRect
+		/// What `SCStreamConfiguration.sourceRect` gets when the take is part of the source
+		/// rather than all of it: a region of a display. Nil for a whole display, a window, and
+		/// any pick from Apple's picker, which has no region mode.
+		let sourceRect: CGRect?
 	}
 
 	private let request: RecordingRequest
@@ -160,6 +168,8 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 	private var outputWidth = 1920
 	private var outputHeight = 1080
 	private var captureFrame = CGRect.zero
+	/// The region this take records, when it is a region take. Read by `makeStreamConfiguration`.
+	private var sourceRegionRect: CGRect?
 	private let microphoneOutputTypeRawValue = 2
 	private let hostClock = CMClockGetHostTimeClock()
 	private let picked: PickedSource?
@@ -238,6 +248,7 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 		outputWidth = target.width
 		outputHeight = target.height
 		captureFrame = target.captureFrame
+		sourceRegionRect = target.sourceRect
 		let configuration = makeStreamConfiguration()
 		let stream = SCStream(filter: target.filter, configuration: configuration, delegate: self)
 
@@ -665,7 +676,9 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 			filter: picked.filter,
 			width: size.width,
 			height: size.height,
-			captureFrame: captureContentFrame(for: picked.filter, fallback: picked.frame)
+			captureFrame: captureContentFrame(for: picked.filter, fallback: picked.frame),
+			// Apple's picker has no region mode: a pick is a whole display, window or app.
+			sourceRect: nil
 		)
 	}
 
@@ -764,16 +777,24 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 				"resolvedWindowIds": resolvedWindowIDs,
 				"excludedWindowCount": resolvedWindowIDs.count,
 			])
+			// A region take is a display filter plus `sourceRect`: ScreenCaptureKit scales the
+			// subset it samples to the buffer, so the buffer has to be the region's size or the
+			// region lands in a corner of a larger frame and the rest stays black.
+			let region = request.source.region.map {
+				CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height)
+			}
 			let size = captureSize(
 				for: filter,
 				fallbackPointSize: display.frame.size,
-				fallbackDisplayId: display.displayID
+				fallbackDisplayId: display.displayID,
+				regionSize: region?.size
 			)
 			return CaptureTarget(
 				filter: filter,
 				width: size.width,
 				height: size.height,
-				captureFrame: captureContentFrame(for: filter, fallback: display.frame)
+				captureFrame: region ?? captureContentFrame(for: filter, fallback: display.frame),
+				sourceRect: region
 			)
 		case "window":
 			guard let windowId = request.source.windowId else {
@@ -798,7 +819,8 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 				filter: filter,
 				width: size.width,
 				height: size.height,
-				captureFrame: captureContentFrame(for: filter, fallback: window.frame)
+				captureFrame: captureContentFrame(for: filter, fallback: window.frame),
+				sourceRect: nil
 			)
 		default:
 			throw HelperError.invalidSourceType(request.source.type)
@@ -824,6 +846,13 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 		let configuration = SCStreamConfiguration()
 		configuration.width = outputWidth
 		configuration.height = outputHeight
+		// A region take samples a subset of the display and scales it to the buffer above. The
+		// rect is "points in the display's logical coordinate system" (SCStream.h), which is the
+		// same top-left global space `contentRect` and `CGDisplayBounds` use, so the rectangle the
+		// renderer dragged is passed through untouched.
+		if let sourceRegionRect {
+			configuration.sourceRect = sourceRegionRect
+		}
 		// Belt and braces for the defect `captureOutputSize` exists to prevent. Left at its
 		// default of `false`, ScreenCaptureKit "only scales down" (SDK header), so any frame
 		// smaller than the buffer is drawn at native size in a corner and the rest stays
@@ -1241,6 +1270,10 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 	/// pixel size ScreenCaptureKit is about to rasterise — see `captureOutputSize`, which also
 	/// explains what a buffer sized any other way does to the frame (issue #418).
 	///
+	/// A region take is the exception the parameter exists for: `contentRect` describes the whole
+	/// display, while the stream rasterises exactly `sourceRect`, so the region's own size is what
+	/// the buffer has to be. The scale factor still comes from the filter.
+	///
 	/// Those two properties are macOS 14. On 13 the fallback is the region's own point size
 	/// times the display's scale factor, which is the same product one step further from the
 	/// source. It is NOT `CGDisplayPixelsWide`/`High`: those follow the display *mode* rather
@@ -1248,15 +1281,16 @@ final class ScreenCaptureRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
 	private func captureSize(
 		for filter: SCContentFilter,
 		fallbackPointSize: CGSize,
-		fallbackDisplayId: CGDirectDisplayID
+		fallbackDisplayId: CGDirectDisplayID,
+		regionSize: CGSize? = nil
 	) -> (width: Int, height: Int) {
 		let contentSize: CGSize
 		let pointPixelScale: CGFloat
 		if #available(macOS 14.0, *) {
-			contentSize = filter.contentRect.size
+			contentSize = regionSize ?? filter.contentRect.size
 			pointPixelScale = CGFloat(filter.pointPixelScale)
 		} else {
-			contentSize = fallbackPointSize
+			contentSize = regionSize ?? fallbackPointSize
 			pointPixelScale = CGFloat(Self.scaleFactor(for: fallbackDisplayId))
 		}
 		return captureOutputSize(

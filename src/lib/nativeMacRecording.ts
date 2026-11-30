@@ -16,6 +16,8 @@ export type NativeMacRecordingRequest = {
 		displayId?: number;
 		windowId?: number;
 		bounds?: Rectangle;
+		/** Record this part of the display instead of all of it, in global screen points. */
+		region?: Rectangle;
 	};
 	video: {
 		fps: number;

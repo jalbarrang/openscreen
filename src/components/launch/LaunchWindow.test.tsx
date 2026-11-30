@@ -763,6 +763,31 @@ describe("LaunchWindow record button", () => {
 		expect(await screen.findByTestId("launch-cursor-mode-button")).toBeInTheDocument();
 	});
 
+	// Recording part of a display needs `SCStreamConfiguration.sourceRect`, which only the
+	// ScreenCaptureKit helper reaches. Elsewhere the control would change nothing.
+	it("offers the region control on macOS with the native helper", async () => {
+		platformState.value = "darwin";
+		window.electronAPI.isNativeMacCaptureAvailable = vi.fn(async () => ({
+			success: true,
+			available: true,
+		})) as unknown as Window["electronAPI"]["isNativeMacCaptureAvailable"];
+		try {
+			renderLaunchWindow();
+			expect(await screen.findByTestId("launch-region-selector-button")).toBeInTheDocument();
+		} finally {
+			Reflect.deleteProperty(window.electronAPI, "isNativeMacCaptureAvailable");
+		}
+	});
+
+	it("hides the region control where capture cannot crop the screen", async () => {
+		platformState.value = "linux";
+		linuxHelperAvailable.value = true;
+		renderLaunchWindow();
+
+		await screen.findByTestId("launch-cursor-mode-button");
+		expect(screen.queryByTestId("launch-region-selector-button")).toBeNull();
+	});
+
 	it("offers Notes on Linux, which opens the Notes window", async () => {
 		platformState.value = "linux";
 		renderLaunchWindow();

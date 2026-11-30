@@ -154,6 +154,54 @@ describe("recording source settings", () => {
 	});
 });
 
+describe("a region take's descriptor", () => {
+	const region = { x: 100, y: 200, width: 800, height: 600 };
+
+	it("persists the region and names the take by it", () => {
+		const descriptor = describeRecordingSource("darwin", {
+			...display,
+			name: "Display 1 · 800×600",
+			region,
+		});
+		expect(descriptor.region).toEqual(region);
+		expect(descriptor.name).toBe("Display 1 · 800×600");
+	});
+
+	it("restores the region onto the display, which the enumeration knows nothing about", () => {
+		const descriptor = describeRecordingSource("darwin", {
+			...display,
+			name: "Display 1 · 800×600",
+			region,
+		});
+		// The live entry describes the whole display: without the descriptor's region the
+		// restored take would record all of it.
+		expect(resolveRecordingSource(descriptor, "darwin", [display])).toEqual({
+			...display,
+			name: "Display 1 · 800×600",
+			region,
+		});
+	});
+
+	it("keeps a whole-display descriptor region-free", () => {
+		const descriptor = describeRecordingSource("darwin", display);
+		expect(descriptor.region).toBeUndefined();
+		expect(resolveRecordingSource(descriptor, "darwin", [display])).toEqual(display);
+	});
+
+	it("keeps the region when only the display is matched, not the synthetic id", () => {
+		// The HUD polls `get-selected-source` while a source is selected, and that path
+		// resolves the in-memory pick against a fresh enumeration.
+		expect(
+			resolveCurrentRecordingSource(
+				{ id: "screen:1:0", name: "Display 1 · 800×600", display_id: "stable-1", region },
+				null,
+				"darwin",
+				[{ ...display, id: "screen:1:1", name: "Display 1" }],
+			),
+		).toEqual({ ...display, id: "screen:1:1", name: "Display 1 · 800×600", region });
+	});
+});
+
 describe("the display picked in Apple's picker, kept only to be named", () => {
 	const picked = { id: "mac-picker:display:5", name: "Studio Display", display_id: "5" };
 

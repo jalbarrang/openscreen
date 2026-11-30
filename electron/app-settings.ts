@@ -8,6 +8,7 @@ import {
 } from "../src/hooks/webcamCaptureTarget";
 import type { CursorCaptureMode } from "../src/lib/recordingSession";
 import { renameSyncWithFallback } from "./atomic-rename";
+import { isScreenRegion, type ScreenRegion } from "./screen-region";
 
 export interface RecordingPreferences {
 	micEnabled: boolean;
@@ -52,6 +53,10 @@ export interface RecordingSourceDescriptor {
 	id: string;
 	name: string;
 	displayId: string | null;
+	/** A part of that display rather than the whole of it, in global screen points. Absent
+	 *  from every descriptor written before region takes existed, which read as a full
+	 *  display — the behaviour those files were written by. */
+	region?: ScreenRegion;
 }
 
 /** How far the one-time "star the repo" ask has got on this installation. Local only: nothing
@@ -142,6 +147,7 @@ function parseSource(value: unknown): RecordingSourceDescriptor | null {
 	) {
 		return null;
 	}
+	if (candidate.region !== undefined && !isScreenRegion(candidate.region)) return null;
 	return candidate as unknown as RecordingSourceDescriptor;
 }
 

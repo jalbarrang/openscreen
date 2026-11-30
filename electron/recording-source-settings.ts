@@ -1,9 +1,12 @@
 import type { RecordingSourceDescriptor } from "./app-settings";
+import { type ScreenRegion, sameScreenRegion, screenRegionLabel } from "./screen-region";
 
 export interface LiveRecordingSource {
 	id: string;
 	name: string;
 	display_id: string;
+	/** Set when the pick is a part of a display rather than the whole of it. */
+	region?: ScreenRegion;
 }
 
 export function recordingSourceKindFromId(id: string): RecordingSourceDescriptor["kind"] {
@@ -20,6 +23,7 @@ export function describeRecordingSource(
 		id: source.id,
 		name: source.name,
 		displayId: source.display_id || null,
+		...(source.region ? { region: source.region } : {}),
 	};
 }
 
@@ -100,7 +104,8 @@ export function sameRecordingSourceDescriptor(
 		left.kind === right.kind &&
 		left.id === right.id &&
 		left.name === right.name &&
-		left.displayId === right.displayId
+		left.displayId === right.displayId &&
+		sameScreenRegion(left.region, right.region)
 	);
 }
 
@@ -161,13 +166,33 @@ export function shouldEnumerateRecordingSources(
 /**
  * In-memory selections stay bound to the live id: a browser tab or document title
  * can change without the window going away. Disk restore stays strict.
+ *
+ * The region comes from the in-memory pick, not from the enumeration: a fresh
+ * `desktopCapturer` entry describes a whole display and knows nothing about it, so
+ * without this a poll of `get-selected-source` would answer the full screen the region
+ * sits on — and the next Record click would record all of it.
  */
 export function resolveLiveRecordingSource(
 	selected: LiveRecordingSource,
 	sources: readonly LiveRecordingSource[],
 ): LiveRecordingSource | null {
 	const exact = sources.filter((source) => source.id === selected.id);
-	return exact.length === 1 ? exact[0] : null;
+	// A region take's id is synthetic (there is no `desktopCapturer` source for part of a
+	// display), so the positional index in it can differ from the enumeration's. The display
+	// it names is what the two have in common, and a region only ever belongs to one.
+	const matches =
+		exact.length === 1
+			? exact
+			: selected.region
+				? sources.filter((source) => source.display_id === selected.display_id)
+				: [];
+	if (matches.length !== 1) return null;
+	if (!selected.region) return matches[0];
+	return {
+		...matches[0],
+		name: screenRegionLabel(matches[0].name, selected.region),
+		region: selected.region,
+	};
 }
 
 export function resolveCurrentRecordingSource(
@@ -181,6 +206,21 @@ export function resolveCurrentRecordingSource(
 		return resolveLiveRecordingSource(selected, sources);
 	}
 	return resolveRecordingSource(lastSource ?? null, platform, sources, options);
+}
+
+/** A restored screen pick, wearing the region the descriptor remembers. The live source an
+ *  enumeration hands back knows nothing about regions — only the descriptor does — so a
+ *  restored region take would otherwise record the whole display it sits on. */
+function withDescriptorRegion<T extends LiveRecordingSource>(
+	source: T,
+	descriptor: RecordingSourceDescriptor,
+): T {
+	if (!descriptor.region) return source;
+	return {
+		...source,
+		name: screenRegionLabel(source.name, descriptor.region),
+		region: descriptor.region,
+	};
 }
 
 /** Resolves a stored logical descriptor only to an item from a fresh enumeration. */
@@ -203,7 +243,7 @@ export function resolveRecordingSource(
 
 	if (descriptor.displayId) {
 		const stable = kindMatches.filter((source) => source.display_id === descriptor.displayId);
-		if (stable.length === 1) return stable[0];
+		if (stable.length === 1) return withDescriptorRegion(stable[0], descriptor);
 		// The display is gone. Its positional id (`screen:0:0`) now names whatever monitor
 		// took its place, so it is not restored: the user picks again (#1587).
 		if (stable.length === 0) return null;
@@ -211,5 +251,5 @@ export function resolveRecordingSource(
 	const exact = kindMatches.filter(
 		(source) => source.id === descriptor.id && source.name === descriptor.name,
 	);
-	return exact.length === 1 ? exact[0] : null;
+	return exact.length === 1 ? withDescriptorRegion(exact[0], descriptor) : null;
 }

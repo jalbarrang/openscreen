@@ -1,5 +1,6 @@
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import type { Display } from "electron";
 import { app, BrowserWindow, ipcMain, screen } from "electron";
 import { cameraPreviewBounds, resizedCameraPreviewBounds } from "../src/lib/cameraPreview";
 import {
@@ -796,6 +797,60 @@ export function createSourceSelectorWindow(): BrowserWindow {
 	}
 
 	markSheetless(win);
+	return win;
+}
+
+/**
+ * One display-sized transparent overlay for dragging out the area a take records.
+ *
+ * A window per display, all shown together: the drag happens on the real screen at real size
+ * (the picker's thumbnails are a few pixels per hundred, useless for a region), and every
+ * other display dims with it so it is obvious which space the rectangle belongs to. The
+ * overlay covers the menu bar, so the level is `screen-saver` rather than the default.
+ *
+ * `displayId` goes in the query string because whatever the drag produces is relative to
+ * THIS window, and the window is exactly this display's bounds: adding the one origin turns
+ * the drag into the global points the capture wants.
+ */
+export function createRegionSelectorWindow(display: Display): BrowserWindow {
+	const win = new BrowserWindow({
+		x: display.bounds.x,
+		y: display.bounds.y,
+		width: display.bounds.width,
+		height: display.bounds.height,
+		frame: false,
+		resizable: false,
+		movable: false,
+		minimizable: false,
+		maximizable: false,
+		fullscreenable: false,
+		skipTaskbar: true,
+		hasShadow: false,
+		// Without this macOS clamps the window to the screen's visible frame, which leaves the
+		// menu bar unselectable — and a pick of a region that sits under it impossible.
+		enableLargerThanScreen: true,
+		transparent: true,
+		backgroundColor: "#00000000",
+		// A drag that starts on the overlay is a click on a window that was not focused a
+		// moment ago; without this macOS spends it on activating the window.
+		acceptFirstMouse: true,
+		webPreferences: {
+			preload: path.join(__dirname, "preload.mjs"),
+			nodeIntegration: false,
+			contextIsolation: true,
+		},
+	});
+
+	win.setAlwaysOnTop(true, "screen-saver");
+	followAcrossSpaces(win);
+
+	const query = { windowType: "region-selector", displayId: String(display.id) };
+	if (VITE_DEV_SERVER_URL) {
+		win.loadURL(`${VITE_DEV_SERVER_URL}?${new URLSearchParams(query).toString()}`);
+	} else {
+		win.loadFile(path.join(RENDERER_DIST, "index.html"), { query });
+	}
+
 	return win;
 }
 

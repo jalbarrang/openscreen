@@ -81,6 +81,29 @@ describe("app settings store", () => {
 		expect(store.getSnapshot().recording).toMatchObject({ micEnabled: true, micDeviceId: "mic" });
 	});
 
+	it("keeps a region take's rectangle, and refuses a round trip that lost one", () => {
+		const dir = temp();
+		const store = new AppSettingsStore(dir);
+		const region = { x: 100, y: 200, width: 800, height: 600 };
+		const source = {
+			platform: "darwin",
+			kind: "screen",
+			id: "screen:1:0",
+			name: "Display 1 · 800×600",
+			displayId: "1",
+			region,
+		} as const;
+		expect(store.setLastSource(source).lastSource).toEqual(source);
+
+		// A descriptor is restored into a take, so a region that is not four numbers makes the
+		// whole descriptor untrustworthy rather than reading as a whole-display pick.
+		writeFileSync(
+			path.join(dir, "recording-settings.json"),
+			JSON.stringify({ lastSource: { ...source, region: { x: 100, y: 200 } } }),
+		);
+		expect(store.getSnapshot().lastSource).toBeNull();
+	});
+
 	it("rejects invalid or failed writes without changing the published durable value", () => {
 		const dir = temp();
 		const store = new AppSettingsStore(dir);

@@ -22,6 +22,7 @@ import {
 	type NativeBridgeRequest,
 } from "../src/native/contracts";
 import type { RecordingPrefs } from "./ipc/handlers";
+import type { ScreenRegionDrag } from "./screen-region";
 import type {
 	SttStatusEvent,
 	SttTranscribeRequest,
@@ -171,6 +172,17 @@ contextBridge.exposeInMainWorld("electronAPI", {
 	},
 	getLastPickedSource: (): Promise<string | null> => {
 		return ipcRenderer.invoke("get-last-picked-source");
+	},
+	/** Opens the drag-to-select overlays and resolves once one answers, or is cancelled. */
+	selectScreenRegion: (): Promise<{ selected: boolean; reason?: string }> => {
+		return ipcRenderer.invoke("select-screen-region");
+	},
+	/** Overlay only: the drag, in this window's own points. */
+	confirmScreenRegion: (drag: ScreenRegionDrag): void => {
+		ipcRenderer.send("region-selector-confirm", drag);
+	},
+	cancelScreenRegion: (): void => {
+		ipcRenderer.send("region-selector-cancel");
 	},
 	prepareCameraPreviewCapture: () =>
 		ipcRenderer.invoke("camera-preview:prepare-capture") as Promise<number | undefined>,

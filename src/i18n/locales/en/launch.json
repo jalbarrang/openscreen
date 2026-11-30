@@ -17,6 +17,7 @@
 		"useVerticalTray": "Switch to vertical bar",
 		"useHorizontalTray": "Switch to horizontal bar",
 		"changeSource": "Choose another screen or window",
+		"recordArea": "Record an area: drag out the part of the screen to record",
 		"systemAudio": "System audio: records the sound your computer plays",
 		"microphone": "Microphone: records your voice",
 		"camera": "Camera: records you as a separate layer you can move in the editor",
@@ -72,6 +73,10 @@
 		"emptyDescription": "If you just granted screen recording permission, reload this picker. On macOS you may need to reopen OpenScreen.",
 		"loadFailedDescription": "OpenScreen couldn't load your screens and windows. Reload this picker and try again.",
 		"defaultSourceName": "Screen"
+	},
+	"regionSelector": {
+		"selectArea": "Record an area of the screen",
+		"dragHint": "Drag to select the area to record. Press Esc to cancel."
 	},
 	"recording": {
 		"selectSource": "Choose a screen or window to record",

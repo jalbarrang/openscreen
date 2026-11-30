@@ -34,6 +34,7 @@ import {
 	HudNotice,
 	HudRecordButton,
 	HudRecordingControls,
+	HudRegionButton,
 	HudSettingsButton,
 	HudSourceButton,
 	HudStudioButton,
@@ -169,6 +170,7 @@ export function LaunchWindow() {
 	// False until the platform, and on macOS and Linux the native helper, have answered: the
 	// cursor toggle is only shown once it is known to change something.
 	const [supportsCursorModeToggle, setSupportsCursorModeToggle] = useState(false);
+	const [supportsScreenRegion, setSupportsScreenRegion] = useState(false);
 	const [isLinuxHud, setIsLinuxHud] = useState(false);
 	// The running version, and whether this copy may offer an update check at all — a
 	// Store/Flathub/Snap/Nix install is kept current by its package manager and is offered
@@ -282,13 +284,20 @@ export function LaunchWindow() {
 					// shown, so the toggle waits for the helper's answer, and a failed answer keeps
 					// it hidden. The editor's Record mode asks the same question, in one place.
 					void offersEditableCursor(platform, window.electronAPI).then((offered) => {
-						if (!cancelled) setSupportsCursorModeToggle(offered);
+						if (cancelled) return;
+						setSupportsCursorModeToggle(offered);
+						// The same answer decides the region control, for the opposite reason: on
+						// macOS the native helper is the only capture path that takes a rectangle
+						// (`SCStreamConfiguration.sourceRect`), so without it there is no region to
+						// take. Windows and Linux have no equivalent at all.
+						setSupportsScreenRegion(offered && platform === "darwin");
 					});
 				}
 			})
 			.catch(() => {
 				if (!cancelled) {
 					setSupportsCursorModeToggle(false);
+					setSupportsScreenRegion(false);
 					setIsLinuxHud(false);
 				}
 			});
@@ -826,6 +835,12 @@ export function LaunchWindow() {
 		return { opened: false, reason: "electron-api-unavailable" };
 	}, []);
 
+	// The answer (a region, or a cancellation) arrives as `selected-source-changed`, the same
+	// way a picker selection does, so nothing here has to hold the new source.
+	const pickScreenRegion = useCallback(() => {
+		void window.electronAPI?.selectScreenRegion?.().catch(() => undefined);
+	}, []);
+
 	const handleRecordButtonClick = useCallback(
 		(sourceSelectedOverride?: boolean) => {
 			if (saving) {
@@ -1259,20 +1274,30 @@ export function LaunchWindow() {
 					    nothing. The compositor's picker is the only one that
 					    decides, and it appears when recording starts. */}
 						{!portalOwnsSource && (
-							<HudSourceButton
-								vertical={isVertical}
-								label={
-									hasSelectedSource ? selectedSource : (rememberedSourceName ?? selectedSource)
-								}
-								tooltip={
-									hasSelectedSource || rememberedSourceName !== null
-										? t("tooltips.changeSource")
-										: t("recording.selectSource")
-								}
-								remembered={!hasSelectedSource && rememberedSourceName !== null}
-								disabled={controlsLocked}
-								onClick={openSourceSelector}
-							/>
+							<>
+								<HudSourceButton
+									vertical={isVertical}
+									label={
+										hasSelectedSource ? selectedSource : (rememberedSourceName ?? selectedSource)
+									}
+									tooltip={
+										hasSelectedSource || rememberedSourceName !== null
+											? t("tooltips.changeSource")
+											: t("recording.selectSource")
+									}
+									remembered={!hasSelectedSource && rememberedSourceName !== null}
+									disabled={controlsLocked}
+									onClick={openSourceSelector}
+								/>
+								{supportsScreenRegion && (
+									<HudRegionButton
+										label={t("regionSelector.selectArea")}
+										tooltip={t("tooltips.recordArea")}
+										disabled={controlsLocked}
+										onClick={pickScreenRegion}
+									/>
+								)}
+							</>
 						)}
 
 						<HudDivider vertical={isVertical} />

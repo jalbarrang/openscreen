@@ -1512,6 +1512,7 @@ export function useScreenRecorder(): UseScreenRecorderReturn {
 					sourceId: selectedSource.id,
 					...(displayId ? { displayId } : {}),
 					...(windowId ? { windowId } : {}),
+					...(selectedSource.region ? { region: selectedSource.region } : {}),
 				},
 				video: {
 					fps: TARGET_FRAME_RATE,

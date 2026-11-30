@@ -190,10 +190,17 @@ import {
 	shouldEnumerateRecordingSources,
 	shouldPersistSelectedSource,
 } from "../recording-source-settings";
+import {
+	type ScreenRegion,
+	sameScreenRegion,
+	screenRegionLabel,
+	toGlobalScreenRegion,
+} from "../screen-region";
 import { getSttManager } from "../stt";
 import { usesWaylandBackend } from "../wayland";
 import {
 	createCameraPreviewWindow,
+	createRegionSelectorWindow,
 	createRunnerWindow,
 	getCameraPreviewWindow,
 	parkCameraPreviewWindow,
@@ -701,6 +708,8 @@ type SelectedSource = {
 	name: string;
 	id?: string;
 	display_id?: string;
+	/** A part of that display rather than all of it, in global screen points. */
+	region?: ScreenRegion;
 	[key: string]: unknown;
 };
 
@@ -1197,7 +1206,18 @@ function isMacWindowCaptureSourceId(sourceId: string | null | undefined) {
 	);
 }
 
+/** A display pick narrowed to a rectangle: the one thing here that is not a `desktopCapturer` id. */
+function isScreenRegionSource(source: SelectedSource | null | undefined) {
+	return Boolean(source?.region);
+}
+
 function getSelectedSourceBounds() {
+	// A region take normalises the pointer against the region, not the display it sits on: the
+	// video holds the region, so the display's origin is the wrong origin for every sample.
+	if (selectedSource?.region) {
+		return selectedSource.region;
+	}
+
 	// A window take is normalised against the rect the helper is recording. That
 	// rect is seeded from the source frame before the first cursor sample and
 	// replaced by `recording-started.captureBounds`, the ScreenCaptureKit content
@@ -1684,9 +1704,10 @@ function tryParseNativeHelperEvent(line: string) {
 function dispatchNativeMacHelperEvent(event: Record<string, unknown>) {
 	const bounds = event.captureBounds as Rectangle | undefined;
 	// Display takes never adopt this rect: their cursor stays on the display bounds.
-	// Adopting it there would move a capture whose alignment is already right.
+	// Adopting it there would move a capture whose alignment is already right. A region
+	// take is the exception, because its file holds the region and not the display.
 	if (
-		isMacWindowCaptureSourceId(selectedSource?.id) &&
+		(isMacWindowCaptureSourceId(selectedSource?.id) || isScreenRegionSource(selectedSource)) &&
 		bounds &&
 		bounds.width > 0 &&
 		bounds.height > 0
@@ -2084,7 +2105,10 @@ export function registerIpcHandlers(
 		}
 	};
 	const sameSelectedSource = (left: SelectedSource | null, right: SelectedSource | null) =>
-		left?.id === right?.id && left?.name === right?.name && left?.display_id === right?.display_id;
+		left?.id === right?.id &&
+		left?.name === right?.name &&
+		left?.display_id === right?.display_id &&
+		sameScreenRegion(left?.region, right?.region);
 
 	// Issue #738: the renderer's `navigator.clipboard.writeText` is always denied
 	// here (NotAllowedError: Write permission denied — Electron withholds the
@@ -2240,6 +2264,117 @@ export function registerIpcHandlers(
 	);
 
 	/**
+	 * The drag-to-select overlays for one region pick, and the answer they are waiting on.
+	 *
+	 * One at a time, and one window per display: the overlays are shown together so the whole
+	 * desktop dims, and the first window to answer closes the rest.
+	 */
+	let regionSelectorSession: {
+		windows: BrowserWindow[];
+		displayBounds: Map<number, Rectangle>;
+		resolve: (pick: { displayId: number; region: ScreenRegion } | null) => void;
+	} | null = null;
+
+	function closeRegionSelector(pick: { displayId: number; region: ScreenRegion } | null) {
+		const session = regionSelectorSession;
+		if (!session) return;
+		// Cleared before the windows close, so their `closed` handlers see a session that is
+		// already answered instead of cancelling the pick they are part of.
+		regionSelectorSession = null;
+		for (const win of session.windows) {
+			if (!win.isDestroyed()) win.close();
+		}
+		session.resolve(pick);
+	}
+
+	function openRegionSelector(): Promise<{ displayId: number; region: ScreenRegion } | null> {
+		closeRegionSelector(null);
+		const displays = screen.getAllDisplays();
+		if (displays.length === 0) return Promise.resolve(null);
+		return new Promise((resolve) => {
+			const windows: BrowserWindow[] = [];
+			regionSelectorSession = {
+				windows,
+				displayBounds: new Map(displays.map((display) => [display.id, display.bounds])),
+				resolve,
+			};
+			for (const display of displays) {
+				const win = createRegionSelectorWindow(display);
+				windows.push(win);
+				// A window the desktop closes behind our back (its display unplugged mid-drag)
+				// would otherwise leave the HUD waiting on a pick that can never arrive.
+				win.on("closed", () => {
+					if (regionSelectorSession?.windows === windows) closeRegionSelector(null);
+				});
+			}
+		});
+	}
+
+	ipcMain.on("region-selector-confirm", (event, drag: unknown) => {
+		const session = regionSelectorSession;
+		if (!session) return;
+		const displayId = (drag as { displayId?: unknown } | null)?.displayId;
+		if (typeof displayId !== "number") return;
+		const displayBounds = session.displayBounds.get(displayId);
+		if (displayBounds === undefined) return;
+		// The window's real origin, not the display's: macOS may have clamped it to the screen's
+		// visible frame, and the menu bar it leaves out would otherwise be attributed to the
+		// wrong end of every selection.
+		const sender = BrowserWindow.fromWebContents(event.sender);
+		const windowOrigin = sender && !sender.isDestroyed() ? sender.getBounds() : displayBounds;
+		const region = toGlobalScreenRegion(drag, windowOrigin, displayBounds);
+		// Too small to record: the overlay still holds the drag, so there is nothing to say
+		// and the next one may be the answer.
+		if (!region) return;
+		closeRegionSelector({ displayId, region });
+	});
+
+	ipcMain.on("region-selector-cancel", () => closeRegionSelector(null));
+
+	ipcMain.handle("select-screen-region", async () => {
+		if (process.platform !== "darwin") return { selected: false, reason: "unsupported-platform" };
+		// Out of the way while the overlays are up: they cover every display, so the HUD can
+		// neither be seen nor clicked, and the area under it is what the user is selecting.
+		const hud = getMainWindow();
+		const hideHud = !!hud && !hud.isDestroyed() && hud.isVisible();
+		if (hideHud) hud.hide();
+		let pick: { displayId: number; region: ScreenRegion } | null = null;
+		try {
+			pick = await openRegionSelector();
+		} finally {
+			if (hideHud && !hud.isDestroyed()) hud.showInactive();
+		}
+		if (!pick) return { selected: false };
+
+		// The display's own name where one has been enumerated, so two takes on the same
+		// screen are named the way the picker names them ("Screen 1"), plus their size.
+		const enumerated = [...lastEnumeratedSources.values()].find(
+			(source) => source.id.startsWith("screen:") && source.display_id === String(pick.displayId),
+		);
+		const display = screen.getAllDisplays().find((candidate) => candidate.id === pick.displayId);
+		const live = {
+			// The enumerated id where this display is already known, so every later lookup and
+			// comparison agrees with it. The positional form is what Chromium uses.
+			id: enumerated?.id ?? `screen:${pick.displayId}:0`,
+			name: screenRegionLabel(enumerated?.name || display?.label || "Screen", pick.region),
+			display_id: String(pick.displayId),
+			region: pick.region,
+		};
+		selectedSource = live;
+		// Not a `desktopCapturer` source: it represents the whole display, and this take is
+		// not that. Cursor normalisation reads `selectedSource.region` instead.
+		selectedDesktopSource = null;
+		activeMacCaptureBounds = null;
+		try {
+			appSettings.setLastSource(describeRecordingSource(process.platform, live));
+		} catch (error) {
+			console.warn("Failed to persist the region recording source:", error);
+		}
+		broadcastSelectedSource(live);
+		return { selected: true };
+	});
+
+	/**
 	 * The HUD and the notes window belong to this process, not to the helper, so a display
 	 * pick would record them unless the picker is told to leave them out.
 	 */
@@ -2332,7 +2467,11 @@ export function registerIpcHandlers(
 			// CLI selected by id in this run is still answered as it is: `record` picks by
 			// name, headless, and keeps the per-take helper.
 			if (!isMacPickerSourceId(selectedSource?.id)) {
-				return selectedDesktopSource ? selectedSource : null;
+				// A region take is not a `desktopCapturer` source, so there is no `live` half to
+				// pair it with -- but it is a real pick and answers as itself.
+				return selectedDesktopSource || isScreenRegionSource(selectedSource)
+					? selectedSource
+					: null;
 			}
 			// A screen pick that would record the current HUD or notes window is no pick at all:
 			// answering null makes the next Record present the picker again (#965).
@@ -2351,6 +2490,7 @@ export function registerIpcHandlers(
 						id: selectedSource.id,
 						name: selectedSource.name,
 						display_id: selectedSource.display_id ?? "",
+						...(selectedSource.region ? { region: selectedSource.region } : {}),
 					}
 				: null;
 		if (!shouldEnumerateRecordingSources(liveSelected, lastSource)) {
@@ -2373,6 +2513,7 @@ export function registerIpcHandlers(
 							id: selectedSource.id,
 							name: selectedSource.name,
 							display_id: selectedSource.display_id ?? "",
+							...(selectedSource.region ? { region: selectedSource.region } : {}),
 						}
 					: null,
 			lastSourceBefore: lastSource,
@@ -2387,7 +2528,12 @@ export function registerIpcHandlers(
 		const restored = decision.restored;
 		selectedDesktopSource = restored ? (lastEnumeratedSources.get(restored.id) ?? null) : null;
 		selectedSource = restored
-			? { id: restored.id, name: restored.name, display_id: restored.display_id }
+			? {
+					id: restored.id,
+					name: restored.name,
+					display_id: restored.display_id,
+					...(restored.region ? { region: restored.region } : {}),
+				}
 			: null;
 		if (!sameSelectedSource(previousSelectedSource, selectedSource)) {
 			broadcastSelectedSource(selectedSource);

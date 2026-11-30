@@ -76,6 +76,16 @@ export function SourceIcon({ className }: { className?: string }) {
 	);
 }
 
+/** A display with a corner cut out of it: record part of the screen, not all of it. */
+export function RegionIcon({ className }: { className?: string }) {
+	return (
+		<svg {...HUD_SVG_PROPS} className={className} aria-hidden="true">
+			<rect x="2.5" y="4.5" width="19" height="13" rx="2.2" strokeDasharray="2.5 2.5" />
+			<rect x="9" y="8" width="9" height="6" rx="1" />
+		</svg>
+	);
+}
+
 export function VolumeIcon({ muted, className }: { muted: boolean; className?: string }) {
 	return (
 		<svg {...HUD_SVG_PROPS} className={className} aria-hidden="true">

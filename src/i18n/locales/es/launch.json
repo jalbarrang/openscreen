@@ -17,6 +17,7 @@
 		"useVerticalTray": "Usar bandeja vertical",
 		"useHorizontalTray": "Usar bandeja horizontal",
 		"changeSource": "Elegir otra pantalla o ventana",
+		"recordArea": "Grabar un área: arrastra para elegir la parte de la pantalla que se graba",
 		"systemAudio": "Audio del sistema: graba el sonido que reproduce tu equipo",
 		"microphone": "Micrófono: graba tu voz",
 		"camera": "Cámara: te graba en una capa aparte que puedes mover en el editor",
@@ -72,6 +73,10 @@
 		"emptyDescription": "Si acabas de conceder permiso de grabación de pantalla, recarga este selector. En macOS puede que debas volver a abrir OpenScreen.",
 		"loadFailedDescription": "OpenScreen no pudo cargar las fuentes de captura. Recarga este selector e inténtalo de nuevo.",
 		"defaultSourceName": "Pantalla"
+	},
+	"regionSelector": {
+		"selectArea": "Grabar un área de la pantalla",
+		"dragHint": "Arrastra para elegir el área que se graba. Pulsa Esc para cancelar."
 	},
 	"recording": {
 		"selectSource": "Por favor selecciona una fuente para grabar",

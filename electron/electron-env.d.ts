@@ -62,6 +62,11 @@ interface Window {
 		usesSystemSourcePicker?: () => Promise<boolean>;
 		/** Name of the last source picked in Apple's picker, for display only: it is not selected. */
 		getLastPickedSource?: () => Promise<string | null>;
+		/** Records part of a display instead of all of it. macOS with the native helper only. */
+		selectScreenRegion?: () => Promise<{ selected: boolean; reason?: string }>;
+		/** Overlay side of `selectScreenRegion`: the drag, in that window's own points. */
+		confirmScreenRegion?: (drag: import("./screen-region").ScreenRegionDrag) => void;
+		cancelScreenRegion?: () => void;
 		prepareCameraPreviewCapture?: () => Promise<number | undefined>;
 		restoreCameraPreviewCapture?: (token: number) => Promise<void>;
 		onCameraPreviewAvailability?: (callback: (available: boolean) => void) => () => void;
@@ -594,6 +599,8 @@ interface ProcessedDesktopSource {
 	display_id: string;
 	thumbnail: string | null;
 	appIcon: string | null;
+	/** Set when the pick is a part of that display rather than all of it. */
+	region?: import("./screen-region").ScreenRegion;
 }
 
 interface CursorTelemetryPoint {

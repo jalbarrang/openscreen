@@ -9,6 +9,7 @@ import { CountdownOverlay } from "./components/launch/CountdownOverlay.tsx";
 import { FloatingCameraPreview } from "./components/launch/FloatingCameraPreview";
 import { LaunchWindow } from "./components/launch/LaunchWindow";
 import { NotesWindow } from "./components/launch/NotesWindow.tsx";
+import { RegionSelector } from "./components/launch/RegionSelector";
 import { SourceSelector } from "./components/launch/SourceSelector";
 import { PermissionsWindow } from "./components/permissions/PermissionsWindow";
 import { Toaster } from "./components/ui/sonner";
@@ -90,6 +91,8 @@ export default function App() {
 				return <FloatingCameraPreview />;
 			case "source-selector":
 				return <SourceSelector />;
+			case "region-selector":
+				return <RegionSelector />;
 			case "countdown-overlay":
 				return <CountdownOverlay />;
 			case "permissions":

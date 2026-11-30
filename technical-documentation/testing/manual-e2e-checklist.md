@@ -134,6 +134,19 @@ The in-app source selector below is the Windows one, and the macOS one before 15
 - [ ] Record once with system audio only and confirm the resulting playback contains audible system audio.
 - [ ] Record with microphone and system audio enabled and confirm both sources are audible and reasonably balanced.
 
+### Region takes — macOS, native helper only
+
+- [ ] Confirm `[data-testid="launch-region-selector-button"]` is present beside the source button on macOS with the helper, and absent on Windows and Linux.
+- [ ] Activate it and confirm every display dims, the cursor is a crosshair, and a drag draws a lit rectangle with its size beside it.
+- [ ] Drag out a region around one window and confirm a take of exactly that area opens in the editor, with nothing else on screen in the frame.
+- [ ] With a second display attached, drag on that one and confirm the file holds the region as drawn (no offset, no half-empty frame) — the defect a wrong coordinate space produces.
+- [ ] On a Retina display, compare the recorded pixel size with the dragged point size: it should be twice the points, and sharp.
+- [ ] Record a region with the editable cursor on, move the pointer across it, and confirm the editor's cursor overlay tracks the pointer (a region take normalises cursor samples against the region, not the display).
+- [ ] Press Escape during a drag and confirm the overlays close and the previous source is unchanged; press Escape again after a fresh drag to confirm the whole mode closes.
+- [ ] Drag a tiny area and confirm it is refused and the overlay stays open.
+- [ ] Pick a region, quit and relaunch, and confirm the HUD names the region take again and records the same rectangle.
+- [ ] Pick a region, then pick a whole screen, and confirm the second take is the full display (the region does not leak into the next pick).
+
 ### Record mode and automatic zooms — v2.0.0
 
 Record mode is the editor's pre-flight panel for the HUD: it edits the same settings, and *Start recording* hands them over. The HUD is closed while the editor is open, so every check here that ends in a take goes through that hand-over.
