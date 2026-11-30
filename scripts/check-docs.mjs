@@ -79,8 +79,6 @@ const REQUIRED = [
 	"architecture/decisions.md",
 	"engineering/rendering-performance.md",
 	"engineering/build-and-packaging.md",
-	"engineering/ci-workflows.md",
-	"engineering/release-and-secrets.md",
 	"testing/writing-tests.md",
 	"testing/manual-e2e-checklist.md",
 	"testing/native-cursor-diagnostics.md",

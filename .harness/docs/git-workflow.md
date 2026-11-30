@@ -31,7 +31,7 @@ CI runs on every PR to `main`, `feat/ai-edition`, `release/**` and `integration/
 - `cargo test` / `cargo check` for the compositor on macOS, Windows and Linux
 - `swift test` for the capture core and a release build of both macOS helpers
 
-All must be green before merge. The capture core has unit-test coverage, and both macOS helpers have compile coverage, but CI does not exercise real capture, permissions or devices. Manual smoke tests on the affected platforms are still required for native changes; note them in the PR description. See the [CI job inventory](../../technical-documentation/engineering/ci-workflows.md#tier-1-application-and-documentation-ci) for the exact checks and runners.
+All must be green before merge. The capture core has unit-test coverage, and both macOS helpers have compile coverage, but nothing here exercises real capture, permissions or devices. Manual smoke tests on the affected platforms are still required for native changes.
 
 ## Pull request flow
 
@@ -40,10 +40,4 @@ All must be green before merge. The capture core has unit-test coverage, and bot
 3. While implementing, run only the affected tests (`npx vitest --run <path>` or `--changed`); `npx tsc --noEmit` and `npm run lint` are the cheap inner-loop checks. Run the full `npm run test` **once**, here, before pushing.
 4. Push and open the PR via `gh pr create`. Use `.github/pull_request_template.md`.
 5. Wait for the Mavis reviewer (`openscreen-reviewer`) PASS or address the requested changes.
-6. Merge once CI is green and review is PASS. PR titles must follow Conventional Commits (enforced by the `semantic-pr` job in `ci.yml`) — this keeps the auto-generated release notes clean.
-
-## Release flow
-
-Releases are cut by two `workflow_dispatch` workflows (`prerelease.yml`, then `promote.yml`). Trunk-based on `main`, but **a release branch freezes the RC codebase between cut and promote**.
-
-The operational reference — workflow inputs, the release-branch contract, cherry-pick rules, the manual fallback, backports, milestone handling and the credentials — is `technical-documentation/engineering/release-and-secrets.md`. Read it before touching a release; do not restate it here, because the copy that lives outside the docs checker is the one that goes stale.
+6. Merge once CI is green and review is PASS. PR titles must follow Conventional Commits — this keeps the log readable.
