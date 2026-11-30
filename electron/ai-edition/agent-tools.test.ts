@@ -3414,8 +3414,14 @@ describe("region tools reach the inspector's settings (#1180)", () => {
 	});
 
 	it("writes a level the depth table has as that depth, as the inspector does", () => {
-		const added = run(fixtureDocument(), "addZoom", { startSec: 2, endSec: 4, customScale: 2.2 });
-		expect(added.document?.zoomRanges[0]).toMatchObject({ depth: 4 });
+		// 1.8, not the deeper 2.2: the fixture's take is full-bleed at the factory padding of 0, so
+		// its own limit is 2.0× and anything deeper is refused before the table is consulted.
+		const added = run(fixtureDocument(), "addZoom", {
+			startSec: 2,
+			endSec: 4,
+			customScale: 1.8,
+		});
+		expect(added.document?.zoomRanges[0]).toMatchObject({ depth: 3 });
 		expect(added.document?.zoomRanges[0]).not.toHaveProperty("customScale");
 
 		const custom = run(added.document as AxcutDocument, "setZoom", {
@@ -3423,7 +3429,7 @@ describe("region tools reach the inspector's settings (#1180)", () => {
 			customScale: 1.333,
 		});
 		// To the hundredth, like a typed level.
-		expect(custom.document?.zoomRanges[0]).toMatchObject({ depth: 4, customScale: 1.33 });
+		expect(custom.document?.zoomRanges[0]).toMatchObject({ depth: 3, customScale: 1.33 });
 		const preset = run(custom.document as AxcutDocument, "setZoom", {
 			zoomId: added.payload.zoomId,
 			customScale: 1.5,
@@ -3435,7 +3441,8 @@ describe("region tools reach the inspector's settings (#1180)", () => {
 	it("refuses a level past the clip's own limit, naming it, and depth with customScale", () => {
 		const added = run(fixtureDocument(), "addZoom", { startSec: 2, endSec: 4 });
 		const limit = zoomScaleLimit(added.document as AxcutDocument, added.payload.zoomId);
-		// The fixture's 1080p take at the default padding blurs before the renderer's own 5×.
+		// The fixture's 1080p take is full-bleed at the factory padding of 0, so it blurs at 2.0×,
+		// well before the renderer's own 5×.
 		expect(limit).toBeLessThan(5);
 		const past = run(added.document as AxcutDocument, "setZoom", {
 			zoomId: added.payload.zoomId,

@@ -1282,7 +1282,9 @@ describe("buildSceneDescription.settings mapping", () => {
 		// The contract carries no pixel counts: the compositor rasterises the preview
 		// smaller than the export, so a pixel means two different things across the
 		// boundary. Absolute values crossing it is what drew the PiP circle as a blob.
-		const doc = makeDoc({ legacyEditor: { borderRadius: 12 } });
+		// Padding is what the corner rounds against, so it is stated: at the factory default of 0
+		// the footage is full-bleed and the scene squares the corners.
+		const doc = makeDoc({ legacyEditor: { borderRadius: 12, padding: 50 } });
 		const scene = buildSceneDescription(doc);
 		expect(scene.effects.roundnessFrac).toBeCloseTo(12 / 1080, 10);
 	});
@@ -1323,7 +1325,7 @@ describe("buildSceneDescription.settings mapping", () => {
 						timelineEndSec: 5,
 					}),
 				],
-				legacyEditor: { borderRadius: 24 },
+				legacyEditor: { borderRadius: 24, padding: 50 },
 			});
 			return buildSceneDescription(doc).effects.roundnessFrac;
 		};

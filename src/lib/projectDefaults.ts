@@ -250,7 +250,10 @@ export const DEFAULT_PROJECT_APPEARANCE: ProjectAppearanceDefaults = {
 	// On: it only acts on tilted zooms, where the blur already scales with the real angle.
 	depthOfField: true,
 	borderRadius: 40,
-	padding: 50,
+	// 0: a new recording fills the frame, with no wallpaper border around it. Padding is the
+	// control that reveals the background (#84), so nothing is showing until someone asks for
+	// it. The wallpaper and shadow stay stored: raise the padding and the look is all there.
+	padding: 0,
 	webcamLayoutPreset: "picture-in-picture",
 	webcamMaskShape: "square",
 	webcamRoundness: DEFAULT_WEBCAM_ROUNDNESS.square,
